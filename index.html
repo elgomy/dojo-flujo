@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flujo canónico de producción · Dojo do Analista</title>
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      primaryColor: '#1b2230',
+      primaryTextColor: '#e8eef6',
+      primaryBorderColor: '#2a3340',
+      lineColor: '#7aa2f7',
+      secondaryColor: '#151a22',
+      tertiaryColor: '#222b3a',
+      background: '#0d1017',
+      mainBkg: '#1b2230',
+      secondBkg: '#222b3a',
+      tertiaryBkg: '#151a22'
+    },
+    flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis' }
+  });
+</script>
+<style>
+  :root{
+    --bg:#0d1017; --panel:#151a22; --panel2:#1b2230; --panel3:#222b3a; --line:#2a3340;
+    --ink:#e8eef6; --muted:#9aa8bb; --dim:#6a7787;
+    --accent:#7aa2f7; --quali:#7ee787; --warn:#f7768e; --gold:#e0af68;
+    --paso:#7aa2f7; --gate:#bb9af7; --revisor:#e0af68; --aprobado:#7ee787;
+    --serif:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+    --mono:'SF Mono','JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;font-size:15px}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+
+  header.hero{padding:52px 0 36px;border-bottom:1px solid var(--line);background:radial-gradient(900px 360px at 18% -10%,rgba(122,162,247,.12),transparent 60%)}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent)}
+  h1{font-family:var(--serif);font-size:clamp(30px,4.6vw,46px);line-height:1.05;margin:14px 0 10px;font-weight:600}
+  .sub{color:var(--muted);font-size:17px;max-width:880px;line-height:1.55}
+  .meta{margin-top:20px;display:flex;gap:9px;flex-wrap:wrap}
+  .chip{font-family:var(--mono);font-size:11.5px;color:var(--muted);border:1px solid var(--line);padding:5px 10px;border-radius:999px;background:var(--panel)}
+  .chip.aprobado{color:var(--aprobado);border-color:rgba(126,231,135,.4)}
+  .chip.version{color:var(--gold);border-color:rgba(224,175,104,.4)}
+
+  nav.toc{position:sticky;top:0;z-index:30;background:rgba(13,16,23,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 0}
+  nav.toc .wrap{display:flex;gap:5px;flex-wrap:wrap}
+  nav.toc a{font-family:var(--mono);font-size:12px;color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:7px}
+  nav.toc a:hover{color:var(--ink);background:var(--panel2)}
+
+  section{padding:48px 0;border-bottom:1px solid var(--line)}
+  h2{font-family:var(--serif);font-size:clamp(24px,3.2vw,32px);margin:0 0 14px;font-weight:600;color:var(--ink)}
+  h2 .num{font-family:var(--mono);font-size:14px;color:var(--accent);margin-right:12px;letter-spacing:.05em}
+  h3{font-family:var(--serif);font-size:21px;margin:32px 0 12px;font-weight:600}
+  h4{font-size:16px;margin:18px 0 8px;font-weight:700;color:var(--ink)}
+  p.lead{color:var(--muted);font-size:16.5px;max-width:920px;margin:0 0 18px}
+  p{margin:0 0 10px}
+  ul,ol{margin:8px 0;padding-left:22px}
+  ul li,ol li{margin:6px 0;color:var(--ink)}
+  ul li b,ol li b{color:var(--ink)}
+  code{font-family:var(--mono);font-size:13px;color:var(--accent);background:var(--panel2);padding:2px 6px;border-radius:4px}
+  pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:13px;color:var(--ink)}
+
+  .tldr{background:linear-gradient(135deg,rgba(122,162,247,.08),rgba(126,231,135,.04));border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:18px 22px;margin:18px 0}
+  .tldr p{color:var(--ink);font-size:15.5px;line-height:1.6}
+  .tldr b{color:var(--accent)}
+
+  .mermaid-container{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;margin:20px 0;text-align:center;overflow-x:auto}
+  .mermaid{font-family:var(--mono);font-size:13px}
+
+  .leyenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:14px}
+  .leyenda-item{padding:10px 14px;border-radius:8px;font-size:13.5px;color:var(--ink);display:flex;align-items:center;gap:10px}
+  .leyenda-item .dot{width:14px;height:14px;border-radius:3px;flex-shrink:0}
+  .leyenda-item.amarillo{background:rgba(224,175,104,.08);border-left:3px solid #e0af68}
+  .leyenda-item.amarillo .dot{background:#e0af68}
+  .leyenda-item.azul{background:rgba(122,162,247,.08);border-left:3px solid #7aa2f7}
+  .leyenda-item.azul .dot{background:#7aa2f7}
+  .leyenda-item.verde{background:rgba(126,231,135,.08);border-left:3px solid #7ee787}
+  .leyenda-item.verde .dot{background:#7ee787}
+  .leyenda-item.purple{background:rgba(187,154,247,.08);border-left:3px solid #bb9af7}
+  .leyenda-item.purple .dot{background:#bb9af7}
+
+  .paso-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 24px;margin:20px 0}
+  .paso-card.gate{border-left:5px solid var(--gate);background:linear-gradient(135deg,var(--panel),rgba(187,154,247,.05))}
+  .paso-card.paso{border-left:5px solid var(--paso)}
+  .paso-card.revisor{border-left:5px solid var(--revisor);background:linear-gradient(135deg,var(--panel),rgba(224,175,104,.03))}
+  .paso-card h3{margin:0 0 6px;display:flex;align-items:baseline;gap:10px}
+  .paso-card h3 .badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:4px;background:var(--panel2);color:var(--accent);font-weight:600}
+  .paso-card h3 .badge.gate{color:var(--gate)}
+  .paso-card h3 .badge.revisor{color:var(--revisor)}
+  .paso-card .meta-paso{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin:4px 0 12px}
+  .paso-card p{font-size:14.5px;color:var(--ink)}
+  .paso-card .label{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.05em;text-transform:uppercase;margin-top:14px;display:block}
+
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:13.5px}
+  table th,table td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  table th{background:var(--panel2);font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);font-weight:400}
+  table td b{color:var(--ink)}
+  table td code{font-size:12px}
+
+  .skill-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:14px}
+  .skill-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .skill-card.nueva{border-left:4px solid var(--gold)}
+  .skill-card.modificada{border-left:4px solid var(--accent)}
+  .skill-card.sin-cambios{border-left:4px solid var(--quali)}
+  .skill-card h4{margin:0 0 4px;font-family:var(--mono);font-size:13px;color:var(--accent)}
+  .skill-card .estado{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:4px;margin-bottom:8px;letter-spacing:.05em;text-transform:uppercase}
+  .skill-card.nueva .estado{background:rgba(224,175,104,.15);color:var(--gold)}
+  .skill-card.modificada .estado{background:rgba(122,162,247,.15);color:var(--accent)}
+  .skill-card.sin-cambios .estado{background:rgba(126,231,135,.15);color:var(--quali)}
+  .skill-card p{margin:0;color:var(--muted);font-size:13px}
+
+  .gate-card{background:linear-gradient(135deg,var(--panel),rgba(187,154,247,.06));border:1px solid var(--line);border-left:5px solid var(--gate);border-radius:12px;padding:18px 22px;margin:16px 0}
+  .gate-card h3{margin:0 0 10px;color:var(--gate)}
+  .gate-card .criterio{font-family:var(--mono);font-size:12.5px;color:var(--ink);margin-top:8px;padding:8px 12px;background:var(--panel2);border-radius:6px}
+
+  .error-recovery{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:14px 18px;margin:14px 0}
+  .error-recovery h4{margin:0 0 8px;color:var(--warn);font-size:14px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em}
+  .error-recovery ol{margin:6px 0 0;font-size:14px}
+  .error-recovery ol li{margin:4px 0;color:var(--ink)}
+
+  .historic-block{background:var(--panel);border-left:3px solid var(--gold);padding:14px 18px;margin:14px 0;border-radius:0 8px 8px 0;font-size:14px;color:var(--muted)}
+  .historic-block b{color:var(--gold)}
+
+  footer{padding:34px 0 70px;color:var(--dim);font-size:12.5px;font-family:var(--mono);border-top:1px solid var(--line)}
+  footer a{color:var(--accent);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  .anchor{position:relative;top:-60px;visibility:hidden}
+</style>
+</head>
+<body>
+
+<header class="hero"><div class="wrap">
+  <div class="kicker">Doc maestro · Proceso de producción de aulas · 5-jun-2026</div>
+  <h1>Flujo canónico de producción · Dojo do Analista</h1>
+  <p class="sub">8 pasos · 3 gates de aprobación explícitos · 9 skills · 7 subagentes especialistas, más la rama lateral <b>Design→Dojo</b> (Paso 7b-bis). Diseñado para resolver el bug del 28-may-2026 (Claude redactando contenido sin consultar a Igor). Reemplaza a 9 documentos dispersos anteriores como única fuente de verdad operativa.</p>
+  <div class="meta">
+    <span class="chip version">v1.3 · 6-jun-2026</span>
+    <span class="chip aprobado">aprobado por Igor</span>
+    <span class="chip">9 skills + 2 transversales (Design)</span>
+    <span class="chip">7 subagentes especialistas</span>
+    <span class="chip">3 gates formales</span>
+    <span class="chip">11 escenas-tipo · 2 design systems</span>
+  </div>
+</div></header>
+
+<nav class="toc"><div class="wrap">
+  <a href="#tldr">TL;DR</a>
+  <a href="#diagrama">Diagrama</a>
+  <a href="#pasos">Los 8 pasos</a>
+  <a href="#gates">3 gates</a>
+  <a href="#skills">9 skills</a>
+  <a href="#subagentes">Subagentes</a>
+  <a href="#design">Design→Dojo</a>
+  <a href="#errores">Cuándo algo va mal</a>
+  <a href="#historico">Histórico</a>
+</div></nav>
+
+<section id="tldr"><span class="anchor"></span><div class="wrap">
+  <h2><span class="num">1.</span>TL;DR</h2>
+  <div class="tldr">
+    <p>Producir un aula del Dojo do Analista es un proceso de <b>8 pasos con 3 gates de aprobación explícitos de Igor</b>, ejecutado por 9 skills (6 originales + 3 nuevas) y 7 subagentes especialistas. <b>La regla fundamental</b>: ninguna decisión de contenido sin aprobación explícita de Igor en uno de los 3 gates o en alguno de los 3 Pasos 0 internos (<code>script-creator</code>, <code>guionista</code>, <code>scene-designer</code>).</p>
+  </div>
+</div></section>
+
+<section id="diagrama"><span class="anchor"></span><div class="wrap">
+  <h2><span class="num">2.</span>Diagrama del flujo</h2>
+  <p class="lead">8 pasos secuenciales con loops de iteración en cada gate. Verde = aprobado pasa al siguiente paso · Rojo = rechazado vuelve al paso anterior con feedback específico.</p>
+
+  <div class="mermaid-container">
+    <pre class="mermaid">
+flowchart TD
+    A[Idea de Igor] --> B{Paso 1<br/>enfoques-narrativos-dojo}
+    B -->|3-4 enfoques HTML| C[Igor elige enfoque]
+    C --> D{Paso 2-3<br/>script-creator-dojo<br/>Paso 0 + redacción}
+    D -->|tabla cifras+frases+metáforas| E{Igor aprueba<br/>punto-por-punto}
+    E -->|OK| F[Briefing técnico .md]
+    F --> G{Paso 4<br/>revisar-briefing-tecnico}
+    G -->|report+anotaciones| H{GATE 1<br/>Igor aprueba briefing}
+    H -->|rechazado| D
+    H -->|aprobado| I{Paso 5<br/>guionista-narrativo-dojo<br/>Paso 0 conceptual ya existe}
+    I --> J[guion.json + legible.md]
+    J --> K{Paso 6<br/>revisar-guion-narrativo}
+    K -->|report+anotaciones| L{GATE 2<br/>Igor aprueba guion}
+    L -->|rechazado| I
+    L -->|aprobado| M{Paso 7a<br/>tts-narrator-dojo}
+    L -->|aprobado| N{Paso 7b<br/>scene-designer-dojo<br/>Paso 3.5 nuevo}
+    N -->|tabla asignación| O{Igor aprueba arquetipos}
+    O -->|OK| P[Dispatch 6 especialistas]
+    P --> Q[Materializa JSX + HTML]
+
+    CAT[(Catálogo<br/>11 escenas-tipo)] -.reutiliza.-> N
+    DZ{Paso 7b-bis · OPCIONAL<br/>hueco visual sin escena-tipo} -.bajo demanda.-> DG[claude-design<br/>diverge: genera en Claude Design]
+    DG --> DI[dojo-design-import<br/>converge: importa al pipeline]
+    DI -.nueva escena-tipo.-> CAT
+    M --> R[audio/sNN.mp3 + manifest]
+    Q --> S{Paso 8<br/>revisar-entrega}
+    R --> S
+    S -->|report visual| T{GATE 3<br/>Igor aprueba render}
+    T -->|rechazado| N
+    T -->|aprobado| U[Video final del aula]
+
+    style B fill:#e0af68,stroke:#e0af68,color:#000
+    style D fill:#7aa2f7,stroke:#7aa2f7,color:#fff
+    style G fill:#e0af68,stroke:#e0af68,color:#000
+    style I fill:#7aa2f7,stroke:#7aa2f7,color:#fff
+    style K fill:#e0af68,stroke:#e0af68,color:#000
+    style M fill:#7aa2f7,stroke:#7aa2f7,color:#fff
+    style N fill:#7aa2f7,stroke:#7aa2f7,color:#fff
+    style P fill:#7aa2f7,stroke:#7aa2f7,color:#fff
+    style S fill:#7ee787,stroke:#7ee787,color:#000
+    style E fill:#bb9af7,stroke:#bb9af7,color:#000
+    style H fill:#bb9af7,stroke:#bb9af7,color:#000
+    style L fill:#bb9af7,stroke:#bb9af7,color:#000
+    style O fill:#bb9af7,stroke:#bb9af7,color:#000
+    style T fill:#bb9af7,stroke:#bb9af7,color:#000
+    style CAT fill:#1f2335,stroke:#7ee787,color:#7ee787
+    style DZ fill:#f7768e,stroke:#f7768e,color:#000
+    style DG fill:#2ac3de,stroke:#2ac3de,color:#000
+    style DI fill:#2ac3de,stroke:#2ac3de,color:#000
+    </pre>
+  </div>
+
+  <h3>Leyenda visual</h3>
+  <div class="leyenda">
+    <div class="leyenda-item amarillo"><span class="dot"></span><b>Amarillo</b> — skills NUEVAS (28-may)</div>
+    <div class="leyenda-item azul"><span class="dot"></span><b>Azul</b> — skills modificadas (Paso 0 añadido)</div>
+    <div class="leyenda-item verde"><span class="dot"></span><b>Verde</b> — skills sin cambios</div>
+    <div class="leyenda-item purple"><span class="dot"></span><b>Púrpura</b> — gates de aprobación de Igor</div>
+    <div class="leyenda-item"><span class="dot" style="background:#2ac3de"></span><b>Cian</b> — rama lateral Design→Dojo (Paso 7b-bis, opcional)</div>
+  </div>
+</div></section>
+
+<section id="pasos"><span class="anchor"></span><div class="wrap">
+  <h2><span class="num">3.</span>Los 8 pasos en detalle</h2>
+
+  <div class="paso-card paso">
+    <h3>Paso 1 · Enfoques narrativos <span class="badge">SKILL: enfoques-narrativos-dojo</span></h3>
+    <div class="meta-paso">Quién invoca: Igor directo · Tiempo estimado: 30-45 min</div>
+    <p><b>Input mínimo</b>: una idea de briefing (puede ser solo un título como "B1.A — As 2 dimensões do risco").</p>
+    <p><b>Output</b>: <code>briefings/MX/enfoques/enfoques_BX_Y.html</code> con 3-4 tarjetas comparativas. Cada tarjeta: ángulo narrativo (5 canónicos: detective/forense/asesor/profesor/cronista) · metáfora visual central · cómo enseña el concepto · frase-gancho de muestra · pros/contras · riesgo pedagógico · continuidad con curso.</p>
+    <p><b>Decisión de Igor</b>: elige uno. Se guarda en <code>enfoques_BX_Y_DECISION.md</code> como input vinculante del Paso 2-3.</p>
+  </div>
+
+  <div class="paso-card paso">
+    <h3>Pasos 2-3 · Redacción briefing técnico <span class="badge">SKILL: script-creator-dojo</span></h3>
+    <div class="meta-paso">Quién invoca: Igor o flujo automatizado · Tiempo estimado: 1-3h (incluida iteración Paso 0)</div>
+    <h4>Paso 0 — Validación punto-por-punto (OBLIGATORIO)</h4>
+    <p>Antes de redactar una sola línea, la skill presenta a Igor una tabla markdown con 5 elementos:</p>
+    <ol>
+      <li><b>Ángulo narrativo elegido</b> — declarado + referenciado al <code>enfoques_BX_Y_DECISION.md</code></li>
+      <li><b>Cifras numéricas planeadas</b> — tabla cifra · fuente exacta · confirmada/pendiente</li>
+      <li><b>Frases atribuidas a Igor</b> — lista con origen verificado (Powtoon X / Notion Y / iDukate Z)</li>
+      <li><b>Metáforas visuales centrales</b> — con anclaje conceptual + precedente documental</li>
+      <li><b>Listas estructurales</b> — jerarquías, semáforos, clasificaciones propuestas por Claude</li>
+    </ol>
+    <p><b>Bloqueo crítico</b>: hasta que Igor marque ✅ los 5 elementos, la skill <b>NO redacta el briefing</b>.</p>
+    <h4>Paso 3 — Redacción</h4>
+    <p>Una vez aprobado el Paso 0, la skill rellena la plantilla de 11 secciones canónicas de <code>references/template-briefing-tecnico.md</code>.</p>
+    <p><b>Output</b>: <code>briefings/MX/briefing_BX_Y_&lt;slug&gt;_tecnico.md</code>.</p>
+  </div>
+
+  <div class="paso-card revisor">
+    <h3>Paso 4 · Revisor del briefing <span class="badge revisor">SKILL: revisar-briefing-tecnico</span></h3>
+    <div class="meta-paso">Tiempo estimado: 5-15 min (script) + 15-30 min (lectura Igor)</div>
+    <p><b>Workflow en 2 capas</b>:</p>
+    <ol>
+      <li><b>Capa determinista</b> (<code>verify_sources.py</code>): grep automático de cifras y frases atribuidas contra Notion + Powtoons + iDukate + disenos + briefings. Detecta archivos marcados "verosímil" para no contar como verificados.</li>
+      <li><b>Capa juez LLM</b>: aplica 5 criterios (1-5): <code>veracidad_datos</code> · <code>atribuciones_reales</code> · <code>consistencia_programa</code> · <code>completitud_secciones</code> · <code>conexiones_bidireccionales</code>.</li>
+    </ol>
+    <p><b>Output</b>: <code>reviews/review_BX_Y.json</code> + briefing modificado inline con tags <code>[CIFRA NO VERIFICADA]</code>, <code>[FRASE ATRIBUIDA SIN FUENTE]</code>, etc.</p>
+  </div>
+
+  <div class="paso-card gate">
+    <h3>GATE 1 · Igor aprueba briefing técnico <span class="badge gate">GATE FORMAL</span></h3>
+    <p>Lee el report + briefing anotado. Decide:</p>
+    <ul>
+      <li><b>Aprobado</b> → pasa al Paso 5</li>
+      <li><b>Iterar</b> → script-creator-dojo regenera secciones problemáticas con feedback específico</li>
+      <li><b>Rechazado</b> → volver al Paso 2 (Paso 0 conceptual completo)</li>
+    </ul>
+  </div>
+
+  <div class="paso-card paso">
+    <h3>Paso 5 · Guion narrativo <span class="badge">SKILL: guionista-narrativo-dojo</span></h3>
+    <div class="meta-paso">Tiempo estimado: 1-2h · Esta skill ya tenía Paso 0 conceptual desde mayo (sin cambios)</div>
+    <p><b>Output</b>: <code>producao/MX/&lt;briefing&gt;_v&lt;N&gt;/guion.json</code> + <code>guion_legible.md</code>.</p>
+    <p>Estilo: NotebookLM real pt-BR · postura enfática (NO seca) · asimetría de peso · variedad de siluetas · 2-3 autocorrecciones del narrador.</p>
+  </div>
+
+  <div class="paso-card revisor">
+    <h3>Paso 6 · Revisor del guion <span class="badge revisor">SKILL: revisar-guion-narrativo</span></h3>
+    <div class="meta-paso">Tiempo estimado: 10 min (script) + 20-30 min (juez LLM + lectura Igor)</div>
+    <p><b>Workflow en 2 capas</b>:</p>
+    <ol>
+      <li><b>Capa determinista</b> (<code>check_guion.py</code>): regex para muletillas prohibidas (cara, ó suelta) · conectores burocráticos · autocorrecciones (2-3 ideal) · asimetría de longitud.</li>
+      <li><b>Capa juez LLM</b>: 6 criterios (1-5): <code>postura_notebooklm</code> · <code>asimetria_peso</code> · <code>variedad_silueta</code> · <code>fidelidad_conceptual</code> ⭐ · <code>prohibiciones_duras</code> · <code>autocorrecciones_narrador</code>.</li>
+    </ol>
+    <p>El criterio ⭐ <code>fidelidad_conceptual</code> caza errores como EBIT/Juros analogizado mal (caso B3.A.1 v1.3 que Igor cazó manualmente).</p>
+  </div>
+
+  <div class="paso-card gate">
+    <h3>GATE 2 · Igor aprueba guion narrativo <span class="badge gate">GATE FORMAL</span></h3>
+    <ul>
+      <li><b>Aprobado</b> → en paralelo: Paso 7a (TTS) + Paso 7b (director visual)</li>
+      <li><b>Iterar</b> → guionista regenera SOLO las escenas marcadas</li>
+      <li><b>Rechazado</b> → volver al Paso 0 conceptual del guionista — revalidar TODAS las analogías</li>
+    </ul>
+  </div>
+
+  <div class="paso-card paso">
+    <h3>Paso 7a · TTS <span class="badge">SKILL: tts-narrator-dojo</span></h3>
+    <div class="meta-paso">Sin cambios desde mayo · Tiempo estimado: 5-15 min cached / 30 min cold</div>
+    <p>Toma <code>guion.json</code> aprobado y produce <code>audio/sNN.mp3</code> por escena en pt-BR con voz Dojo (ElevenLabs, <code>voice_id iP95p4xoKVk53GoZ742B</code>). Cache agresivo basado en hash texto+voice+settings.</p>
+    <p><b>Output</b>: <code>producao/MX/&lt;briefing&gt;_v&lt;N&gt;/audio/sNN.mp3</code> + <code>audio_manifest.json</code> con duraciones reales medidas con ffprobe.</p>
+  </div>
+
+  <div class="paso-card paso">
+    <h3>Paso 7b · Director visual <span class="badge">SKILL: scene-designer-dojo</span></h3>
+    <div class="meta-paso">Tiempo estimado: 30-60 min · Paso 3.5 NUEVO (validación arquetipos con Igor)</div>
+    <p><b>Pasos 1-3</b>: verificar inputs · elegir paleta semántica · asignar arquetipos según 11 reglas declarativas.</p>
+    <h4>Paso 3.5 NUEVO — Validación de asignación con Igor</h4>
+    <p>Antes de dispatchar a los 6 especialistas, presenta a Igor la tabla:</p>
+    <pre>| Escena | Duración | Arquetipo | Especialista | Regla matched | Anti-rules |
+|--------|----------|-----------|--------------|---------------|------------|
+| S01    | 18s      | hero_apertura | hero-scene-designer | rule#1 | — |
+| ...    | ...      | ...       | ...          | ...           | ...        |</pre>
+    <p><b>Bloqueo crítico</b>: hasta que Igor marque ✅, NO invocar Agent.</p>
+    <p><b>Pasos 4-10</b>: dispatch paralelo a 6 especialistas · validación JSX · ensamblar <code>scenes_blueprint.json</code> · materializar via <code>generate_scenes.py</code> · lint HyperFrames.</p>
+  </div>
+
+  <div class="paso-card revisor">
+    <h3>Paso 8 · Revisor de la entrega visual <span class="badge revisor">SKILL: revisar-entrega</span></h3>
+    <div class="meta-paso">Sin cambios desde mayo · Tiempo estimado: 5-10 min captura + 15-30 min juez visual</div>
+    <p>Captura MP4 draft + frames por escena. Aplica rúbrica en 2 capas:</p>
+    <ol>
+      <li><b>Determinista</b>: <code>hyperframes inspect</code> para overflow (caja).</li>
+      <li><b>Juez visual</b>: 5 criterios (legibilidad · superposiciones · jerarquía · fidelidad al guion · identidad Dojo).</li>
+    </ol>
+    <p><b>Output</b>: <code>review/review_report.json</code> con score 1-5 por criterio × escena + bugs + escenas a re-despachar.</p>
+  </div>
+
+  <div class="paso-card gate">
+    <h3>GATE 3 · Igor aprueba render final <span class="badge gate">GATE FORMAL</span></h3>
+    <ul>
+      <li><b>Aprobado</b> → render high definitivo + ensamblar video final con audio</li>
+      <li><b>Iterar</b> → director re-despacha SOLO las escenas con bugs (modo iteración selectiva)</li>
+      <li><b>Rechazado</b> → error sistémico → debug con Igor antes de seguir</li>
+    </ul>
+  </div>
+</div></section>
+
+<section id="gates"><span class="anchor"></span><div class="wrap">
+  <h2><span class="num">4.</span>Los 3 gates de aprobación</h2>
+
+  <table>
+    <thead><tr><th>Gate</th><th>Antes de</th><th>Qué aprueba</th><th>Reviewer asociado</th><th>Criterio mínimo</th></tr></thead>
+    <tbody>
+      <tr><td><b>Gate 1</b></td><td>Pasar de briefing a guion narrativo</td><td>Contenido del briefing (cifras, frases, metáforas, conexiones)</td><td><code>revisar-briefing-tecnico</code></td><td>Todos los criterios ≥4 · atribuciones verificadas</td></tr>
+      <tr><td><b>Gate 2</b></td><td>Pasar de guion a TTS + director visual</td><td>Voz NotebookLM + fidelidad conceptual + sin muletillas</td><td><code>revisar-guion-narrativo</code></td><td>Todos los criterios ≥4 · <code>fidelidad_conceptual</code> = 5</td></tr>
+      <tr><td><b>Gate 3</b></td><td>Renderizar high definitivo</td><td>Render visual: legibilidad, sin superposiciones, identidad</td><td><code>revisar-entrega</code></td><td>Sin bugs alta severidad · ninguna escena con score &lt; 3</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Pasos 0 internos (gates puntuales)</h3>
+  <p class="lead">Además de los 3 gates formales, hay 3 puntos donde una skill PARA y espera ✅ de Igor antes de continuar:</p>
+  <ul>
+    <li><b>Paso 0 de <code>script-creator-dojo</code></b>: 5 elementos antes de redactar (cifras · frases · ángulo · metáforas · listas)</li>
+    <li><b>Paso 0 de <code>guionista-narrativo-dojo</code></b>: validación conceptual de cada analogía técnica</li>
+    <li><b>Paso 3.5 de <code>scene-designer-dojo</code></b>: tabla de asignación de arquetipos antes del dispatch a 6 especialistas</li>
+  </ul>
+</div></section>
+
+<section id="skills"><span class="anchor"></span><div class="wrap">
+  <h2><span class="num">5.</span>Inventario de skills (9 totales)</h2>
+
+  <div class="tldr">
+    <p><b>Skill vs. subagente — la diferencia.</b> Una <b>skill</b> es un <i>manual de trabajo</i>: una carpeta en <code>.claude/skills/&lt;nombre&gt;/</code> con un <code>SKILL.md</code> (instrucciones), <code>references/</code>, <code>scripts/</code> y <code>evals/</code>. Le dice a Claude <i>cómo</i> hacer una tarea; la ejecuta el <b>thread principal</b> (el Claude con el que hablas) cargándola en su contexto. Un <b>subagente</b> es un <i>trabajador aparte</i>: un Claude independiente, con su propia ventana de contexto, que el thread principal <b>dispatcha</b> (vía la herramienta Agent) para una sub-tarea acotada y devuelve solo su resultado.</p>
+    <p style="margin-top:12px"><b>Analogía:</b> la skill es la <i>receta</i>; el subagente es un <i>cocinero extra</i> al que le pasas esa receta para que cocine un plato en su propia cocina mientras tú sigues con lo tuyo. En el Dojo: la skill <code>scene-designer-dojo</code> (el director, en el thread raíz) lee el guion y <b>dispatcha</b> a los 6 subagentes-especialistas, cada uno diseñando una escena en paralelo. Regla del runtime (20-may): <b>solo el thread raíz dispatcha</b> — un subagente no puede invocar a otro.</p>
+  </div>
+
+  <h3 style="margin-top:26px">Skills creadoras</h3>
+  <div class="skill-grid">
+    <div class="skill-card nueva">
+      <h4>enfoques-narrativos-dojo</h4>
+      <span class="estado">🆕 nueva (28-may)</span>
+      <p>Paso 1: genera 3-4 enfoques narrativos comparables para que Igor elija el ángulo del briefing</p>
+    </div>
+    <div class="skill-card modificada">
+      <h4>script-creator-dojo</h4>
+      <span class="estado">✏️ modificada (28-may)</span>
+      <p>Pasos 2-3: redacta briefing técnico tras Paso 0 obligatorio de 5 elementos</p>
+    </div>
+    <div class="skill-card sin-cambios">
+      <h4>guionista-narrativo-dojo</h4>
+      <span class="estado">✅ sin cambios</span>
+      <p>Paso 5: convierte briefing en guion NotebookLM pt-BR (Paso 0 conceptual ya existía)</p>
+    </div>
+    <div class="skill-card sin-cambios">
+      <h4>tts-narrator-dojo</h4>
+      <span class="estado">✅ sin cambios</span>
+      <p>Paso 7a: produce audio ElevenLabs por escena con cache hash-based</p>
+    </div>
+    <div class="skill-card modificada">
+      <h4>scene-designer-dojo</h4>
+      <span class="estado">✏️ modificada (28-may)</span>
+      <p>Paso 7b: director visual con Paso 3.5 obligatorio de validación de arquetipos</p>
+    </div>
+    <div class="skill-card sin-cambios">
+      <h4>animar-asset</h4>
+      <span class="estado">✅ sin cambios</span>
+      <p>Sub-rutina: anima SVGs Storyset cuando una escena lo requiere</p>
+    </div>
+  </div>
+
+  <h3>Skills revisoras</h3>
+  <div class="skill-grid">
+    <div class="skill-card nueva">
+      <h4>revisar-briefing-tecnico</h4>
+      <span class="estado">🆕 nueva (28-may)</span>
+      <p>Paso 4: audita briefing antes de Gate 1 · 5 criterios + grep automático</p>
+    </div>
+    <div class="skill-card nueva">
+      <h4>revisar-guion-narrativo</h4>
+      <span class="estado">🆕 nueva (28-may)</span>
+      <p>Paso 6: audita guion antes de Gate 2 · 6 criterios + regex muletillas</p>
+    </div>
+    <div class="skill-card sin-cambios">
+      <h4>revisar-entrega</h4>
+      <span class="estado">✅ sin cambios</span>
+      <p>Paso 8: audita render visual antes de Gate 3 · rúbrica visual madura</p>
+    </div>
+  </div>
+
+  <p style="margin-top:14px;color:var(--muted);font-size:13.5px">Todas viven en <code>.claude/skills/&lt;nombre&gt;/</code> con <code>SKILL.md</code> + <code>references/</code> + <code>scripts/</code> (donde aplica) + <code>evals/evals.json</code>.</p>
+</div></section>
+
+<section id="subagentes"><span class="anchor"></span><div class="wrap">
+  <h2><span class="num">6.</span>Subagentes especialistas (7 totales)</h2>
+  <p class="lead">Trabajadores Claude independientes que la <b>skill</b> <code>scene-designer-dojo</code> (el director, en el thread raíz) <b>dispatcha</b> en paralelo, cada uno con su propio contexto. No pueden invocar Agent ellos mismos — solo el thread raíz dispatcha (restricción del runtime, 20-may). Nota: <code>entrega-reviewer</code> es la skill <code>revisar-entrega</code> ejecutándose <i>como</i> subagente — el mismo manual, corriendo en un trabajador aparte.</p>
+  <table>
+    <thead><tr><th>Subagente</th><th>Responsable de</th><th>Cuándo se invoca</th></tr></thead>
+    <tbody>
+      <tr><td><code>hero-scene-designer</code></td><td>Escenas hero (apertura, signposts, cierre)</td><td>Reglas #1, #3, #10</td></tr>
+      <tr><td><code>data-reveal-designer</code></td><td>Tabla DRE highlight, cifra hero contextualizada, comparativa 5 cards</td><td>Reglas #4, #6, #8</td></tr>
+      <tr><td><code>formula-designer</code></td><td>Intro fórmula + cálculo paso a paso (FCFF, deducción)</td><td>Regla #5</td></tr>
+      <tr><td><code>narrative-designer</code></td><td>Bullets, triple bloque, 2x2, cadena dedutiva, signpost</td><td>Reglas #7, #9</td></tr>
+      <tr><td><code>veredict-designer</code></td><td>REVELAÇÃO central, cierre dramático, signpost al próximo</td><td>Reglas #2, #3</td></tr>
+      <tr><td><code>animated-asset-designer</code></td><td>SVGs Storyset animados por capas</td><td>Regla #0</td></tr>
+      <tr><td><code>entrega-reviewer</code></td><td>Captura entrega + aplica rúbrica visual</td><td>Tras materializar (skill <code>revisar-entrega</code>)</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section id="design"><span class="anchor"></span><div class="wrap">
+  <h2><span class="num">7.</span>Rama lateral · Design → Dojo (Paso 7b-bis)</h2>
+  <p class="lead">Cómo se POBLA el catálogo de escenas-tipo del que tira el director (Paso 7b). Rama <b>opcional, bajo demanda</b>: se abre solo cuando un briefing aprobado tiene un concepto sin escena-tipo que lo cubra — un hueco visual nuevo.</p>
+
+  <div class="tldr">
+    <p><b>Doctrina divergir → converger.</b> <b>Claude Design</b> = laboratorio de DIVERGENCIA (explora estéticas sin la doctrina del Dojo); el <b>Dojo</b> = fábrica de COHERENCIA (importa lo bueno y lo hace sistémico). El cuello de botella es la <b>IMPORTACIÓN</b>, no la generación → 1-2 huecos por vez, nunca en masa.</p>
+  </div>
+
+  <h3>El ciclo (5 pasos)</h3>
+  <ol>
+    <li><b>Derivar el prompt</b> (<code>dojo-design-import · derive_design_prompt.py</code>): se deriva del guion/briefing aprobado, NO se inventa. Igor lo aprueba (mini-gate).</li>
+    <li><b>Generar en Design</b> (skill <code>claude-design</code>): conduce la UI de Claude Design vía Chrome MCP, con el <b>Design System</b> del Dojo seleccionado. Exporta el .zip a <code>_design_imports/&lt;slug&gt;/</code>.</li>
+    <li><b>Importar</b> (skill <code>dojo-design-import</code>): 6 scripts + 4 juicios — <code>ingest_zip</code> · <code>rewrite_host</code> (<code>--paleta testic|dossier</code>) · <code>migrate_tokens</code> · <code>relativize_clock</code> ⭐ (useTime→useSprite, evita el bug H1 de escena congelada) · <code>validate_import</code> · <code>register_canonico</code>.</li>
+    <li><b>Validar</b> por nuestro host (no el preview de Design, que cachea): clímax + test H1 (embebida en <code>&lt;Sprite start=20&gt;</code>) + theme heredado.</li>
+    <li><b>Registrar</b> como escena-tipo en <code>references/escenas-tipo/</code> → el director la descubre por nombre.</li>
+  </ol>
+
+  <h3>Catálogo actual · 11 escenas-tipo</h3>
+  <table>
+    <thead><tr><th>#</th><th>Escena-tipo</th><th>Concepto</th><th>Origen</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>crescer-custa-caixa</td><td>crescimento consome NCG (grow + drain)</td><td>cine vectorial</td></tr>
+      <tr><td>2</td><td>balança-do-risco</td><td>alavancagem (Scale que se inclina)</td><td>canónico</td></tr>
+      <tr><td>3</td><td>ciclo-do-dinheiro</td><td>ciclo operacional (viajero morph)</td><td>cine vectorial</td></tr>
+      <tr><td>4</td><td>efeito-tesoura</td><td>NCG vs CDG divergen (Scissors)</td><td>canónico</td></tr>
+      <tr><td>5</td><td>dívida-que-aperta</td><td>margem estrangulada (Sandwich)</td><td>canónico</td></tr>
+      <tr><td>6</td><td>banco-avalia-cliente</td><td>dos actores en interacción</td><td>cine vectorial v2</td></tr>
+      <tr><td>7</td><td>documento-que-se-lê</td><td>M2 · DRE que se descifra</td><td>🎨 Design (testic)</td></tr>
+      <tr><td>8</td><td>abertura-de-missão</td><td>plantilla de apertura ×9</td><td>🎨 Design (testic)</td></tr>
+      <tr><td>9</td><td>balanço-projetado</td><td>M6 · antes-depois con barrido</td><td>🎨 Design (testic)</td></tr>
+      <tr><td>10</td><td>crescimento-sustentável</td><td>M6 · g* (gap real vs sustentável)</td><td>🎨 Design (testic)</td></tr>
+      <tr><td>11</td><td>cadeia-do-golpe</td><td>M9 · clímax forense (cadena del estelionato)</td><td>🎨 Design (dossier)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Dos Design Systems en Claude Design</h3>
+  <p>Cada uno con su <code>DESIGN*.md</code> en la raíz como fuente de verdad:</p>
+  <ul>
+    <li><b>Dojo do Analista</b> (<code>DESIGN.md</code>) — theme <code>testic</code>, el DEFAULT: papel cálido, Bricolage/Hanken/JetBrains, color semántico.</li>
+    <li><b>Dojo do Analista — Dossier</b> (<code>DESIGN_DOSSIER.md</code>) — excepción forense (M8/M9): papel manila, rojo expediente, DM Serif/Crimson Pro/Special Elite, sellos. <code>generate_scenes.py --paleta dossier</code> carga sus componentes React + el <code>dossier-kit.css</code>; ambos mecanismos coexisten.</li>
+  </ul>
+</div></section>
+
+<section id="errores"><span class="anchor"></span><div class="wrap">
+  <h2><span class="num">8.</span>Cuándo algo va mal</h2>
+
+  <div class="error-recovery">
+    <h4>Si Gate 1 rechaza el briefing</h4>
+    <ol>
+      <li>Lee el <code>review_BX_Y.json</code> para identificar criterios fallados.</li>
+      <li>Si <code>veracidad_datos</code> ≤ 2 → faltan fuentes → volver a Paso 0 elemento #2.</li>
+      <li>Si <code>atribuciones_reales</code> ≤ 2 → frases inventadas → volver a Paso 0 elemento #3.</li>
+      <li>Si hay <code>listas_inventadas</code> → volver a Paso 0 elemento #5.</li>
+    </ol>
+  </div>
+
+  <div class="error-recovery">
+    <h4>Si Gate 2 rechaza el guion</h4>
+    <ol>
+      <li>Si <code>postura_notebooklm</code> = 1-2 → guion seco → el guionista debe re-internalizar la postura.</li>
+      <li>Si <code>fidelidad_conceptual</code> = 1-2 → errores conceptuales → volver al Paso 0 conceptual del guionista, revalidar TODAS las analogías.</li>
+      <li>Si <code>prohibiciones_duras</code> ≤ 4 → muletillas → regenerar SOLO las escenas afectadas.</li>
+    </ol>
+  </div>
+
+  <div class="error-recovery">
+    <h4>Si Gate 3 rechaza el render</h4>
+    <ol>
+      <li>Si bugs son <code>tipo_fallo: "render"</code> → re-renderizar aislado (no es culpa del especialista).</li>
+      <li>Si bugs son <code>tipo_fallo: "diseño"</code> → director re-despacha al especialista con feedback (modo iteración selectiva).</li>
+      <li>Si bugs son sistémicos → debug técnico con Igor antes de seguir.</li>
+    </ol>
+  </div>
+
+  <div class="error-recovery">
+    <h4>Si una skill se cuelga o produce output inesperado</h4>
+    <ol>
+      <li>Verificar <code>.claude/skills/&lt;skill&gt;/SKILL.md</code> no fue modificado recientemente.</li>
+      <li>Revisar <code>evals/evals.json</code> de la skill — ¿pasa los tests de regresión?</li>
+      <li>Si persiste, archivar la versión actual y restaurar la previa.</li>
+    </ol>
+  </div>
+</div></section>
+
+<section id="historico"><span class="anchor"></span><div class="wrap">
+  <h2><span class="num">9.</span>Histórico y decisiones de diseño</h2>
+
+  <div class="historic-block">
+    <p><b>Por qué este flujo existe</b></p>
+    <p>El 28-may-2026 Claude redactó 4 briefings de M1 (B1.A, B1.C, B1.D, B1.E) inventando contenido sin consultar a Igor. Igor cazó el bug y propuso pausar para diseñar el flujo de trabajo. El audit posterior con <code>revisar-briefing-tecnico</code> (creada como primer hito) detectó:</p>
+    <ul>
+      <li>12 frases atribuidas falsamente a Igor</li>
+      <li>32 cifras "verosímiles" presentadas como firmes</li>
+      <li>6 listas inventadas sin precedente (incluida la jerarquía de los 5 Cs en B1.D)</li>
+      <li>11 decisiones estructurales tomadas en silencio</li>
+    </ul>
+    <p>El flujo canónico es la respuesta arquitectónica: <b>estructurar los gates</b> para que sea imposible avanzar sin aprobación explícita de Igor.</p>
+  </div>
+
+  <h3>Las 4 decisiones clave del plan</h3>
+  <ol>
+    <li><b>3 gates explícitos</b> (no 5 más control, no 2 menos fricción): briefing técnico · guion narrativo · review visual.</li>
+    <li><b>Nueva skill <code>enfoques-narrativos-dojo</code></b>: el ángulo narrativo determina toda la voz, decisión vinculante de Igor.</li>
+    <li><b>Doc canónico en ambos sitios</b>: <code>.md</code>+<code>.html</code> en repo (este archivo) + Resource en Linear (TL;DR + mermaid + links).</li>
+    <li><b>Validación punto-por-punto en las 3 skills creadoras</b>: replica la salvaguarda del guionista (Paso 0) en script-creator-dojo y en scene-designer-dojo.</li>
+  </ol>
+
+  <div class="historic-block">
+    <p><b>Los 4 borradores B1.A/C/D/E quedan como caso de prueba</b></p>
+    <p>Los 4 borradores se mantienen con banners "BORRADOR PROPUESTO POR CLAUDE" y sirven de primer caso de prueba del nuevo <code>revisar-briefing-tecnico</code>. El audit cerró con 27 candidatos a confirmación manual (en <code>briefings/M1/reviews/</code>). Cuando se decida rehacer M1, esos reports son el input.</p>
+  </div>
+
+  <h3>Versionado</h3>
+  <table>
+    <thead><tr><th>Versión</th><th>Fecha</th><th>Cambio</th></tr></thead>
+    <tbody>
+      <tr><td><b>1.0</b></td><td>2026-05-28</td><td>Creación tras bug B1.A/C/D/E. 3 skills nuevas + 2 modificadas + 9 docs legacy archivados.</td></tr>
+      <tr><td><b>1.1</b></td><td>2026-06-04</td><td>+ Paso 7b-bis (divergencia visual en Claude Design, opcional/bajo demanda) + 2 skills transversales (<code>claude-design</code>, <code>dojo-design-import</code>).</td></tr>
+      <tr><td><b>1.2</b></td><td>2026-06-05</td><td>Sección Design→Dojo completa. Catálogo 6→11 escenas-tipo (7-11 importadas de Claude Design). 2º Design System "Dossier" (forense M8/M9) con <code>DESIGN_DOSSIER.md</code>. Pipeline <code>dojo-design-import</code> 100% automático (<code>rewrite_host --paleta dossier</code>, migrate_tokens robustecido). Arquitectura dossier unificada (componentes React + clases .d-* coexisten).</td></tr>
+      <tr><td><b>1.3</b></td><td>2026-06-06</td><td>Auditoría del flujo (IGO-689): libertad creativa a los subagentes (retirada la Anti-rule E rota — el movimiento se valida por criterio semántico, no por regex; los 4 subagentes rígidos pasan de "transcriptor de coordenadas" a "diseñador con invariantes"); revisores arreglados (corpus iDukate <code>.docx→.txt</code> para revisar-briefing + 3 bugs de regex/parser de revisar-guion); orquestación (<code>run_import.py</code> + <code>validate_scene.py</code> encadenan pasos manuales). Cobertura de evals completada: <code>evals.json</code> para las 4 skills que faltaban (script-creator, guionista, revisar-entrega, claude-design) — las 9 skills propias del Dojo ya tienen tests de regresión.</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<footer><div class="wrap">
+  <p><b>Referencias cruzadas</b>:</p>
+  <ul>
+    <li>Plan de implementación: <code>~/.claude/plans/me-gustan-tanto-el-squishy-seahorse.md</code></li>
+    <li>Postmortem del bug: <code>.claude/skills/script-creator-dojo/references/errores-decision-impuesta-detectados.md</code></li>
+    <li>Auditoría de los 4 borradores M1: <code>briefings/M1/reviews/INDEX.md</code></li>
+    <li>Resource en Linear: <a href="https://linear.app/igorgomez/document/flujo-canonico-de-produccion-dojo-do-analista-v10-e372191df623" target="_blank">Linear Document — Flujo canónico v1.0</a></li>
+    <li>Docs legacy archivados: <code>disenos/_legacy_flujo/</code></li>
+  </ul>
+  <p style="margin-top:18px">Doc maestro v1.3 · 6-jun-2026 · <a href="FLUJO_PRODUCCION_COMPLETO.md">FLUJO_PRODUCCION_COMPLETO.md</a></p>
+</div></footer>
+
+</body>
+</html>
